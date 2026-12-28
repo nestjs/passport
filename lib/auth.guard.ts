@@ -17,6 +17,7 @@ import {
 } from './interfaces/auth-module.options.js';
 import { defaultOptions } from './options.js';
 import { memoize } from './utils/memoize.util.js';
+import { toPassportResponse } from './utils/passport-response.util.js';
 
 export type IAuthGuard = CanActivate & {
   logIn<TRequest extends { logIn: Function } = any>(
@@ -112,9 +113,15 @@ function createAuthGuard(type?: string | string[]): Type<IAuthGuard> {
         ...this.authenticateOptionsByRequest.get(request)
       };
       const user = request[options.property || defaultOptions.property];
-      await new Promise<void>((resolve, reject) =>
-        request.logIn(user, options, (err) => (err ? reject(err) : resolve()))
-      );
+      await new Promise<void>((resolve, reject) => {
+        const loggedIn = request.logIn(user, options, (err) =>
+          err ? reject(err) : resolve()
+        );
+        // "@fastify/passport" returns a promise and ignores the callback
+        if (typeof loggedIn?.then === 'function') {
+          loggedIn.then(() => resolve(), reject);
+        }
+      });
     }
 
     handleRequest(err, user, info, context, status): TUser {
@@ -155,5 +162,7 @@ const createPassportContext =
         } catch (err) {
           reject(err);
         }
-      })(request, response, (err: any) => (err ? reject(err) : resolve()))
+      })(request, toPassportResponse(response), (err: any) =>
+        err ? reject(err) : resolve()
+      )
     );

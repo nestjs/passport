@@ -35,6 +35,34 @@ $ npm i --save @nestjs/passport passport
 
 [Overview & Tutorial](https://docs.nestjs.com/recipes/passport)
 
+## Fastify
+
+Guards and strategies work with `@nestjs/platform-fastify` as they are, including strategies that redirect (e.g. OAuth).
+
+For login sessions, install [`@fastify/passport`](https://github.com/fastify/fastify-passport) and a session plugin, and register them:
+
+```typescript
+import fastifyPassport from '@fastify/passport';
+import fastifySecureSession from '@fastify/secure-session';
+
+await app.register(fastifySecureSession, { key, cookie: { path: '/' } });
+await app.register(fastifyPassport.initialize());
+await app.register(fastifyPassport.secureSession());
+```
+
+Then return its instance from your serializer:
+
+```typescript
+@Injectable()
+export class SessionSerializer extends PassportSerializer {
+  getPassportInstance() {
+    return fastifyPassport;
+  }
+
+  // serializeUser() and deserializeUser()
+}
+```
+
 ## Support
 
 Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
